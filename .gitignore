@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.env
+pointget/peypeak.db
+pointget/processed_messages.json
