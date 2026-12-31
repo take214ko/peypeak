@@ -1,0 +1,61 @@
+name: Collect PeyPeak Data
+
+on:
+  schedule:
+    # 毎日 JST 09:00 / 21:00（UTC 00:00 / 12:00）に自動実行
+    - cron: "0 0,12 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "dry-run（data.json と既処理状態を更新せずに確認のみ行う）"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-data
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run RSS collector
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            python pointget/collector.py --dry-run
+          else
+            python pointget/collector.py
+          fi
+
+      - name: Commit and push updated data
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json pointget/processed_entries.json
+          if git diff --cached --quiet; then
+            echo "変更がないためコミットをスキップします。"
+          else
+            git commit -m "🔄 Bot: RSS自動収集による data.json 更新"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "${GITHUB_REF_NAME}"
+          fi
