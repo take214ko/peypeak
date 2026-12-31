@@ -1,7 +1,12 @@
+import os
 import sqlite3
 import json
 
-def init_db(db_name="peypeak.db"):
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_DB_PATH = os.path.join(BASE_DIR, "peypeak.db")
+DEFAULT_JSON_PATH = os.path.abspath(os.path.join(BASE_DIR, "..", "data.json"))
+
+def init_db(db_name=DEFAULT_DB_PATH):
     """データベースとテーブルの初期化"""
     conn = sqlite3.connect(db_name)
     cursor = conn.cursor()
@@ -21,7 +26,7 @@ def init_db(db_name="peypeak.db"):
     conn.close()
     print("Database initialized successfully.")
 
-def upsert_project(site_name, project_name, current_points, db_name="peypeak.db"):
+def upsert_project(site_name, project_name, current_points, db_name=DEFAULT_DB_PATH):
     """
     案件データを判定して挿入・更新（Upsert処理）
     過去最高値よりも高い場合のみ highest_points を更新する
@@ -41,7 +46,10 @@ def upsert_project(site_name, project_name, current_points, db_name="peypeak.db"
         VALUES (?, ?, ?)
         ON CONFLICT(site_name, project_name) DO UPDATE SET
             highest_points = MAX(projects.highest_points, excluded.highest_points),
-            updated_at = CURRENT_TIMESTAMP
+            updated_at = CASE
+                WHEN excluded.highest_points > projects.highest_points THEN CURRENT_TIMESTAMP
+                ELSE projects.updated_at
+            END
     """
     
     is_updated = False
@@ -71,7 +79,7 @@ def upsert_project(site_name, project_name, current_points, db_name="peypeak.db"
         
     return is_updated, old_points
 
-def export_db_to_json(db_name="peypeak.db", json_file_name="data.json"):
+def export_db_to_json(db_name=DEFAULT_DB_PATH, json_file_name=DEFAULT_JSON_PATH):
     """
     【Week 3 新機能】
     SQLiteデータベース内の全案件データを取得し、

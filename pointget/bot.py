@@ -1,4 +1,5 @@
-﻿import os
+import os
+import sys
 import json
 import asyncio
 import discord
@@ -7,11 +8,17 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from db_manager import upsert_project, export_db_to_json
-from github_manager import push_json_to_github
-
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-JSON_PATH = os.path.join(BASE_DIR, "data.json")
+REPO_ROOT = os.path.abspath(os.path.join(BASE_DIR, ".."))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+from pointget.db_manager import upsert_project, export_db_to_json
+from pointget.github_manager import push_json_to_github
+from pointget.gemini_extractor import get_gemini_model
+from pointget.normalizer import normalize_site_name, normalize_project_name
+
+JSON_PATH = os.path.join(REPO_ROOT, "data.json")
 PROCESSED_MESSAGES_FILE = os.path.join(BASE_DIR, "processed_messages.json")
 BACKLOG_HISTORY_LIMIT = 500  # 100件 → 500件に増加
 API_DELAY_SECONDS = 2  # Gemini API呼び出し間のディレイ（秒）
@@ -109,7 +116,7 @@ async def process_single_message(message):
         for attempt in range(max_retries):
             try:
                 response = await gemini_client.aio.models.generate_content(
-                    model="gemini-2.0-flash",
+                    model=get_gemini_model(),
                     contents=prompt,
                     config=types.GenerateContentConfig(
                         response_mime_type="application/json",
@@ -135,8 +142,10 @@ async def process_single_message(message):
         
         db_statuses = []
         for item in items:
-            site_name = item.get("site_name")
-            project_name = item.get("project_name")
+            raw_site_name = item.get("site_name")
+            raw_project_name = item.get("project_name")
+            site_name = normalize_site_name(raw_site_name)
+            project_name = normalize_project_name(raw_project_name)
             points = item.get("points", 0)
 
             if site_name and project_name:
@@ -147,7 +156,7 @@ async def process_single_message(message):
                     else:
                         status = f"🚀 **【過去最高値更新！】** {old_points}pt ➡ **{points}pt** にアップデートされました！"
 
-                    await asyncio.to_thread(export_db_to_json)
+                    await asyncio.to_thread(export_db_to_json, json_file_name=JSON_PATH)
                     status += "\n📁 フロントエンド用 data.json をローカルで自動更新しました。"
 
                     github_status = await push_json_to_github(JSON_PATH)

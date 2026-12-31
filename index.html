@@ -3,227 +3,1781 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PeyPeak - ポイ活最高値判定ボード</title>
+    <title>PeyPeak - ポイ活過去最高値ボード</title>
+    <meta name="description" content="複数ポイントサイトの案件ポイント過去最高値を自動収集・横断比較できるボード。">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
-        /* 超軽量・モダンなスタイリング（CSS） */
+        :root {
+            --bg: #f3f6fb;
+            --bg-accent: #e6eefc;
+            --surface: #ffffff;
+            --surface-soft: #f8fafd;
+            --border: #e2e8f0;
+            --border-strong: #cbd5e1;
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --brand: #1e3a8a;
+            --brand-strong: #172554;
+            --accent: #e11d48;
+            --accent-soft: #fff1f2;
+            --success: #059669;
+            --success-soft: #ecfdf5;
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 18px;
+            --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --shadow-md: 0 8px 24px -8px rgba(15, 23, 42, 0.12);
+            --shadow-lg: 0 18px 40px -16px rgba(15, 23, 42, 0.18);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #0b1120;
+                --bg-accent: #13203d;
+                --surface: #111827;
+                --surface-soft: #1a2436;
+                --border: #243248;
+                --border-strong: #334561;
+                --text: #f1f5f9;
+                --text-secondary: #cbd5e1;
+                --text-muted: #94a3b8;
+                --brand: #60a5fa;
+                --brand-strong: #93c5fd;
+                --accent: #fb7185;
+                --accent-soft: rgba(251, 113, 133, 0.14);
+                --success: #34d399;
+                --success-soft: rgba(52, 211, 153, 0.14);
+                --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+                --shadow-md: 0 10px 26px -10px rgba(0, 0, 0, 0.55);
+                --shadow-lg: 0 20px 44px -18px rgba(0, 0, 0, 0.65);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: 'Helvetica Neue', Arial, sans-serif;
-            background-color: #f4f7f6;
-            color: #333;
+            font-family: 'Inter', 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif;
+            background:
+                radial-gradient(circle at top left, var(--bg-accent) 0%, transparent 45%),
+                radial-gradient(circle at top right, var(--accent-soft) 0%, transparent 38%),
+                var(--bg);
+            color: var(--text);
             margin: 0;
-            padding: 20px;
+            padding: 20px 16px 48px;
+            line-height: 1.6;
+            min-height: 100vh;
+            -webkit-font-smoothing: antialiased;
         }
+
         .container {
-            max-width: 800px;
+            max-width: 1040px;
             margin: 0 auto;
-            background: white;
-            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Header / Hero */
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+            color: #ffffff;
+            border-radius: var(--radius-lg);
+            padding: 28px 32px;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::after {
+            content: '';
+            position: absolute;
+            right: -60px;
+            top: -80px;
+            width: 240px;
+            height: 240px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, transparent 68%);
+            pointer-events: none;
+        }
+
+        .hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .brand-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-mark {
+            width: 44px;
+            height: 44px;
             border-radius: 12px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(8px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            flex-shrink: 0;
         }
-        h1 {
-            text-align: center;
-            color: #2c3e50;
+
+        .hero h1 {
+            margin: 0;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            line-height: 1.2;
+        }
+
+        .hero-subtitle {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.82);
+        }
+
+        .sync-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            font-size: 12px;
+            font-weight: 500;
+            color: #f8fafc;
+            white-space: nowrap;
+        }
+
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #34d399;
+            box-shadow: 0 0 0 4px rgba(52, 211, 153, 0.25);
+        }
+
+        /* KPI Summary Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 14px;
+        }
+
+        .kpi-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px 18px;
+            box-shadow: var(--shadow-sm);
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .kpi-value {
             font-size: 24px;
-            margin-bottom: 30px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--text);
+            font-variant-numeric: tabular-nums;
+            line-height: 1.25;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
+
+        .kpi-value.accent {
+            color: var(--accent);
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Main Panel */
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            overflow: hidden;
+        }
+
+        /* Controls Bar */
+        .controls {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface-soft);
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .view-tabs {
+            display: inline-flex;
+            background: var(--bg);
+            padding: 4px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border);
+            gap: 4px;
+        }
+
+        .tab-btn {
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: var(--text);
+        }
+
+        .tab-btn.active {
+            background: var(--surface);
+            color: var(--brand);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .search-sort-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            justify-content: flex-end;
+            min-width: 260px;
+            flex-wrap: wrap;
+        }
+
+        .search-wrap {
+            position: relative;
+            flex: 1;
+            max-width: 320px;
+            min-width: 190px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            font-size: 14px;
+            pointer-events: none;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 9px 32px 9px 34px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+        }
+
+        .clear-btn {
+            position: absolute;
+            right: 8px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-size: 16px;
+            line-height: 1;
+            padding: 2px 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            display: none;
+        }
+
+        .clear-btn.visible {
+            display: inline-block;
+        }
+
+        .clear-btn:hover {
+            color: var(--text);
+            background: var(--bg);
+        }
+
+        .sort-select {
+            padding: 9px 12px;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .sort-select:focus {
+            border-color: var(--brand);
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.15);
+        }
+
+        .filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .chip-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip {
+            border: 1px solid var(--border-strong);
+            background: var(--surface);
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-chip:hover {
+            border-color: var(--brand);
+            color: var(--brand);
+        }
+
+        .filter-chip.active {
+            background: var(--brand);
+            border-color: var(--brand);
+            color: #ffffff;
+        }
+
+        .chip-count {
+            font-size: 11px;
+            opacity: 0.78;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .result-meta {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* Data Table */
+        .table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
         }
-        th, td {
-            padding: 12px 15px;
+
+        thead th {
+            padding: 12px 18px;
             text-align: left;
-            border-bottom: 1px solid #ddd;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--surface-soft);
+            border-bottom: 1px solid var(--border);
+            letter-spacing: 0.02em;
+            white-space: nowrap;
         }
-        th {
-            background-color: #2c3e50;
-            color: white;
+
+        thead th.sortable {
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.15s ease;
+        }
+
+        thead th.sortable:hover {
+            color: var(--text);
+        }
+
+        thead th.num {
+            text-align: right;
+        }
+
+        .sort-indicator {
+            margin-left: 4px;
+            font-size: 10px;
+            opacity: 0.45;
+        }
+
+        thead th.sorted .sort-indicator {
+            opacity: 1;
+            color: var(--brand);
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border);
+            transition: background 0.12s ease;
+        }
+
+        tbody tr:last-child {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: var(--surface-soft);
+        }
+
+        tbody td {
+            padding: 14px 18px;
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        tbody td.num {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Site Badges */
+        .site-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+            border: 1px solid transparent;
+        }
+
+        .site-moppy {
+            background: #fff1f2;
+            color: #be123c;
+            border-color: #fecdd3;
+        }
+
+        .site-hapitas {
+            background: #fef9c3;
+            color: #854d0e;
+            border-color: #fde047;
+        }
+
+        .site-chobirich {
+            background: #fce7f3;
+            color: #9d174d;
+            border-color: #fbcfe8;
+        }
+
+        .site-pointincome {
+            background: #e0f2fe;
+            color: #0369a1;
+            border-color: #bae6fd;
+        }
+
+        .site-pointtown {
+            background: #e0e7ff;
+            color: #3730a3;
+            border-color: #c7d2fe;
+        }
+
+        .site-a8 {
+            background: #ffedd5;
+            color: #9a3412;
+            border-color: #fed7aa;
+        }
+
+        .site-ecnavi {
+            background: #dcfce7;
+            color: #166534;
+            border-color: #bbf7d0;
+        }
+
+        .site-warau {
+            background: #f3e8ff;
+            color: #6b21a8;
+            border-color: #e9d5ff;
+        }
+
+        .site-powl {
+            background: #cffafe;
+            color: #155e75;
+            border-color: #a5f3fc;
+        }
+
+        .site-nifty {
+            background: #f1f5f9;
+            color: #334155;
+            border-color: #cbd5e1;
+        }
+
+        .site-amefri {
+            background: #ffe4e6;
+            color: #9f1239;
+            border-color: #fecdd3;
+        }
+
+        .site-default {
+            background: var(--bg);
+            color: var(--text-secondary);
+            border-color: var(--border-strong);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .site-moppy { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.32); }
+            .site-hapitas { background: rgba(250, 204, 21, 0.14); color: #fde047; border-color: rgba(250, 204, 21, 0.28); }
+            .site-chobirich { background: rgba(236, 72, 153, 0.16); color: #f9a8d4; border-color: rgba(236, 72, 153, 0.3); }
+            .site-pointincome { background: rgba(14, 165, 233, 0.16); color: #7dd3fc; border-color: rgba(14, 165, 233, 0.3); }
+            .site-pointtown { background: rgba(99, 102, 241, 0.18); color: #a5b4fc; border-color: rgba(99, 102, 241, 0.32); }
+            .site-a8 { background: rgba(249, 115, 22, 0.16); color: #fdba74; border-color: rgba(249, 115, 22, 0.3); }
+            .site-ecnavi { background: rgba(34, 197, 94, 0.15); color: #86efac; border-color: rgba(34, 197, 94, 0.28); }
+            .site-warau { background: rgba(168, 85, 247, 0.16); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.3); }
+            .site-powl { background: rgba(6, 182, 212, 0.16); color: #67e8f9; border-color: rgba(6, 182, 212, 0.3); }
+            .site-nifty { background: rgba(148, 163, 184, 0.16); color: #cbd5e1; border-color: rgba(148, 163, 184, 0.3); }
+            .site-amefri { background: rgba(244, 63, 94, 0.16); color: #fda4af; border-color: rgba(244, 63, 94, 0.3); }
+        }
+
+        .project-cell-inner {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .project-name {
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .peak-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            letter-spacing: 0.02em;
+            white-space: nowrap;
+        }
+
+        .points-value {
+            font-weight: 800;
+            font-size: 15px;
+            color: var(--accent);
+            white-space: nowrap;
+        }
+
+        .points-unit {
+            font-size: 12px;
             font-weight: 600;
+            margin-left: 2px;
+            color: var(--text-muted);
         }
-        tr:hover {
-            background-color: #f9f9f9;
-        }
-        .points {
-            font-weight: bold;
-            color: #e74c3c;
-        }
+
         .timestamp {
             font-size: 12px;
-            color: #7f8c8d;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
 
-        /* --- 新しいセクション: 理由ボックス --- */
-        .reason-box {
-            margin-top: 24px;
-            padding: 20px 24px;
-            background: #fff8f8;
-            border-left: 4px solid #e74c3c;
-            border-radius: 8px;
-            line-height: 1.8;
-            /* フェードインアニメーション */
-            animation: fadeInReason 1.5s ease-out;
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+            gap: 14px;
+            padding: 18px 20px;
         }
-        .reason-box h2 {
-            font-size: 18px;
-            margin: 0 0 10px;
-            color: #c0392b;
+
+        .compare-card {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
         }
-        .reason-box p {
+
+        .compare-card:hover {
+            border-color: var(--border-strong);
+            transform: translateY(-1px);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .compare-card-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .compare-card-title {
             margin: 0;
-            color: #2c3e50;
-        }
-        .moppy-highlight {
-            font-weight: bold;
-            color: #e74c3c;
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--text);
+            line-height: 1.3;
         }
 
-        /* --- 新しいセクション: 紹介コードと入会特典 --- */
-        .referral-section {
-            margin-top: 30px;
-            padding: 20px;
-            background: #fff;
-            border: 3px solid transparent;
-            border-radius: 12px;
-            text-align: center;
-            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
-            
-            /* 点滅アニメーション */
-            animation: pulseReferralBorder 2s infinite;
-        }
-        .referral-section h3 {
+        .compare-card-best {
             font-size: 18px;
-            margin: 0 0 15px;
-            color: #2c3e50;
+            font-weight: 800;
+            color: var(--accent);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
         }
-        .bonus-point {
-            display: inline-block;
-            font-size: 28px;
-            font-weight: bold;
-            color: #e74c3c;
-            margin: 10px 0;
-            
-            /* バウンスアニメーション */
-            animation: bouncePoint 1s infinite alternate;
+
+        .bar-list {
+            display: flex;
+            flex-direction: column;
+            gap: 9px;
         }
-        .code-box {
+
+        .bar-row {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .bar-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .bar-pts {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+            color: var(--text);
+        }
+
+        .bar-track {
+            height: 7px;
+            border-radius: 999px;
+            background: var(--border);
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: var(--brand);
+            transition: width 0.25s ease;
+        }
+
+        .bar-fill.top {
+            background: linear-gradient(90deg, #e11d48 0%, #fb7185 100%);
+        }
+
+        .compare-card-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border);
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .diff-badge {
+            font-weight: 700;
+            color: var(--success);
+            background: var(--success-soft);
+            padding: 2px 8px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 44px 20px;
+            color: var(--text-muted);
+        }
+
+        .empty-state strong {
             display: block;
-            font-size: 24px;
-            font-family: 'Courier New', Courier, monospace;
-            background: #f4f7f6;
-            padding: 12px;
-            border-radius: 8px;
-            letter-spacing: 2px;
-            margin-top: 15px;
-            color: #333;
+            font-size: 15px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
         }
 
-        /* --- アニメーション定義（Keyframes） --- */
-        
-        /* 理由ボックスのフェードイン */
-        @keyframes fadeInReason {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
+        .error-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--accent);
+            font-weight: 600;
         }
 
-        /* 紹介コード枠のパルス（点滅） */
-        @keyframes pulseReferralBorder {
-            0% { border-color: rgba(231, 76, 60, 0.3); box-shadow: 0 0 10px rgba(231, 76, 60, 0.2); }
-            50% { border-color: rgba(231, 76, 60, 1); box-shadow: 0 0 20px rgba(231, 76, 60, 0.5); }
-            100% { border-color: rgba(231, 76, 60, 0.3); box-shadow: 0 0 10px rgba(231, 76, 60, 0.2); }
+        /* Info / Referral Grid */
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 16px;
         }
 
-        /* 特典ポイントのバウンス（揺れ） */
-        @keyframes bouncePoint {
-            0% { transform: scale(1) translateY(0); }
-            100% { transform: scale(1.05) translateY(-5px); }
+        .reason-card,
+        .referral-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 24px;
+            box-shadow: var(--shadow-sm);
         }
 
+        .reason-card {
+            border-left: 4px solid var(--accent);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .reason-card h2 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .reason-card p {
+            margin: 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.75;
+        }
+
+        .highlight {
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .merit-list {
+            list-style: none;
+            padding: 0;
+            margin: 4px 0 0;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+
+        .merit-item {
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-sm);
+            padding: 8px 10px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .referral-card {
+            background: linear-gradient(160deg, var(--surface) 0%, var(--accent-soft) 100%);
+            border: 1px solid rgba(225, 29, 72, 0.28);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .referral-pill {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--surface);
+            border: 1px solid rgba(225, 29, 72, 0.3);
+            padding: 4px 12px;
+            border-radius: 999px;
+        }
+
+        .referral-card h3 {
+            margin: 0;
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--text);
+        }
+
+        .bonus-row {
+            display: flex;
+            align-items: baseline;
+            gap: 6px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .bonus-point {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--accent);
+            letter-spacing: -0.02em;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .code-copy-wrap {
+            width: 100%;
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .code-box {
+            flex: 1;
+            min-width: 0;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            color: var(--text);
+            padding: 10px 12px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .copy-btn {
+            border: none;
+            background: var(--accent);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            padding: 0 16px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.1s ease, background 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .copy-btn:hover {
+            opacity: 0.92;
+        }
+
+        .copy-btn:active {
+            transform: scale(0.97);
+        }
+
+        .copy-btn.copied {
+            background: var(--success);
+        }
+
+        .copy-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .copy-status {
+            min-height: 18px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .copy-status.success {
+            color: var(--success);
+        }
+
+        .footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            padding-top: 4px;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Responsive */
+        @media (max-width: 820px) {
+            .kpi-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+            .info-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 12px 10px 36px;
+            }
+            .hero {
+                padding: 22px 18px;
+            }
+            .hero h1 {
+                font-size: 22px;
+            }
+            .controls {
+                padding: 14px;
+            }
+            .search-sort-group {
+                min-width: 0;
+                width: 100%;
+                justify-content: stretch;
+            }
+            .search-wrap {
+                max-width: none;
+            }
+            .sort-select {
+                width: 100%;
+            }
+            .view-tabs {
+                width: 100%;
+            }
+            .tab-btn {
+                flex: 1;
+                text-align: center;
+                padding: 8px 10px;
+            }
+
+            /* Mobile card layout for table */
+            .responsive-table thead {
+                display: none;
+            }
+            .responsive-table,
+            .responsive-table tbody,
+            .responsive-table tr,
+            .responsive-table td {
+                display: block;
+                width: 100%;
+            }
+            .responsive-table tbody tr {
+                padding: 12px 14px;
+                border-bottom: 1px solid var(--border);
+            }
+            .responsive-table tbody td {
+                padding: 4px 0;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                gap: 10px;
+                text-align: right;
+            }
+            .responsive-table tbody td::before {
+                content: attr(data-label);
+                font-size: 11px;
+                font-weight: 700;
+                color: var(--text-muted);
+                text-align: left;
+                flex-shrink: 0;
+            }
+            .responsive-table tbody td.full-row {
+                display: block;
+                text-align: left;
+            }
+            .responsive-table tbody td.full-row::before {
+                display: none;
+            }
+            .merit-list {
+                grid-template-columns: 1fr;
+            }
+            .code-copy-wrap {
+                flex-direction: column;
+            }
+            .copy-btn {
+                padding: 11px 16px;
+            }
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
-    <h1>🏔️ PeyPeak - 過去最高値ボード</h1>
-    
-    <table>
-        <thead>
-            <tr>
-                <th>ポイントサイト</th>
-                <th>案件名</th>
-                <th>過去最高ポイント</th>
-                <th>最終更新日時</th>
-            </tr>
-        </thead>
-        <tbody id="project-table-body">
-            </tbody>
-    </table>
+    <header class="hero">
+        <div class="hero-top">
+            <div class="brand-row">
+                <div class="brand-mark" aria-hidden="true">🏔️</div>
+                <div>
+                    <h1>PeyPeak</h1>
+                    <p class="hero-subtitle">ポイントサイト案件の過去最高値・横断比較ボード</p>
+                </div>
+            </div>
+            <div class="sync-badge" id="sync-badge">
+                <span class="sync-dot" aria-hidden="true"></span>
+                <span id="last-sync-text">データ読込中...</span>
+            </div>
+        </div>
+    </header>
 
-    <!-- 💡 書き換えられた「MOPPYをやるべき理由」ボックス -->
-    <div class="reason-box">
-        <h2>💡 MOPPY（モッピー）をやるべき決定的な理由</h2>
-        <p>
-            ポイ活において、<span class="moppy-highlight">MOPPYは絶対に外せません。</span><br>
-            日常のサービス利用をMOPPY経由にするだけで、貯まったポイントは<span class="moppy-highlight">JALマイル</span>や<span class="moppy-highlight">銀行振込、各社スマホ決済（PayPay、楽天ペイなど）</span>へ、非常に高い交換レートで反映されます。<br>
-            コツコツ続けることで、旅行や日々の生活費の大幅な節約に直結するため、MOPPYでのポイ活こそが「お得」への最短ルートです。
-        </p>
-    </div>
+    <section class="kpi-grid" aria-label="サマリー統計">
+        <div class="kpi-card">
+            <span class="kpi-label">登録レコード数</span>
+            <span class="kpi-value" id="kpi-total-records">-</span>
+            <span class="kpi-sub" id="kpi-unique-projects">案件数 -</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">対象サイト数</span>
+            <span class="kpi-value" id="kpi-site-count">-</span>
+            <span class="kpi-sub" id="kpi-site-names">読込中</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">最高ポイント記録</span>
+            <span class="kpi-value accent" id="kpi-top-points">-</span>
+            <span class="kpi-sub" id="kpi-top-detail">-</span>
+        </div>
+        <div class="kpi-card">
+            <span class="kpi-label">最終更新</span>
+            <span class="kpi-value" id="kpi-last-date" style="font-size: 19px;">-</span>
+            <span class="kpi-sub" id="kpi-last-time">-</span>
+        </div>
+    </section>
 
-    <!-- ✨ 追加された「紹介コードと入会特典」セクション -->
-    <div class="referral-section">
-        <h3>🎁 特別入会キャンペーン 🎁</h3>
-        <p>
-            ここからMOPPYに新規登録してミッションをクリアすると、<br>
-            あなたも<span class="bonus-point">2,000 pt</span>ゲット！
-        </p>
-        <p>私の紹介コード：</p>
-        <!-- あなたの紹介コードに書き換えてください -->
-        <span class="code-box">[あなたの紹介コードを入れる]</span>
-    </div>
+    <main class="panel">
+        <div class="controls">
+            <div class="controls-row">
+                <div class="view-tabs" role="tablist" aria-label="表示モード切替">
+                    <button type="button" class="tab-btn active" id="tab-list" role="tab" aria-selected="true" data-view="list">
+                        📋 一覧表示
+                    </button>
+                    <button type="button" class="tab-btn" id="tab-compare" role="tab" aria-selected="false" data-view="compare">
+                        ⚖️ 案件別比較
+                    </button>
+                </div>
 
+                <div class="search-sort-group">
+                    <div class="search-wrap">
+                        <span class="search-icon" aria-hidden="true">🔍</span>
+                        <input
+                            type="search"
+                            id="search-input"
+                            class="search-input"
+                            placeholder="案件名・サイト名で検索..."
+                            aria-label="案件名またはサイト名で検索"
+                        >
+                        <button type="button" id="clear-search-btn" class="clear-btn" aria-label="検索をクリア">×</button>
+                    </div>
+                    <select id="sort-select" class="sort-select" aria-label="並び替え">
+                        <option value="updated_desc">更新が新しい順</option>
+                        <option value="points_desc">ポイントが高い順</option>
+                        <option value="points_asc">ポイントが低い順</option>
+                        <option value="project_asc">案件名順</option>
+                        <option value="site_asc">サイト名順</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <div class="chip-group" id="site-filter-chips" aria-label="ポイントサイトで絞り込み"></div>
+                <span class="result-meta" id="result-count">読込中...</span>
+            </div>
+        </div>
+
+        <!-- 一覧テーブルビュー -->
+        <div id="list-view" class="table-wrap">
+            <table class="responsive-table">
+                <thead>
+                    <tr>
+                        <th class="sortable" data-sort="site">ポイントサイト<span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="project">案件名<span class="sort-indicator">⇅</span></th>
+                        <th class="sortable num" data-sort="points">過去最高ポイント<span class="sort-indicator">⇅</span></th>
+                        <th class="sortable" data-sort="updated">最終更新日時<span class="sort-indicator">⇅</span></th>
+                    </tr>
+                </thead>
+                <tbody id="project-table-body">
+                    <tr>
+                        <td colspan="4" class="empty-state">データを読み込んでいます...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 案件別横断比較ビュー -->
+        <div id="compare-view" class="hidden">
+            <div id="compare-grid" class="compare-grid"></div>
+        </div>
+    </main>
+
+    <section class="info-grid" aria-label="おすすめポイントサイトと紹介情報">
+        <div class="reason-card">
+            <h2>💡 モッピー（MOPPY）をやるべき決定的な理由</h2>
+            <p>
+                ポイ活において、<span class="highlight">モッピーは絶対に外せません。</span>
+                日常のサービス利用や口座開設・カード発行をモッピー経由にするだけで、貯まったポイントは
+                <span class="highlight">JALマイル</span>や<span class="highlight">銀行振込、各種スマホ決済（PayPay・楽天ペイなど）</span>へ高いレートで交換できます。
+            </p>
+            <ul class="merit-list">
+                <li class="merit-item">✅ 1pt = 1円で分かりやすい</li>
+                <li class="merit-item">✅ 高額案件が安定して豊富</li>
+                <li class="merit-item">✅ 現金・マイル・決済に対応</li>
+                <li class="merit-item">✅ 初心者でも使いやすいUI</li>
+            </ul>
+        </div>
+
+        <div class="referral-card">
+            <span class="referral-pill">🎁 特別入会キャンペーン</span>
+            <h3>モッピー新規登録で特典ゲット</h3>
+            <div class="bonus-row">
+                <span>条件達成で</span>
+                <span class="bonus-point">2,000 pt</span>
+            </div>
+            <div class="code-copy-wrap">
+                <!-- あなたの紹介コードに書き換えてください -->
+                <span class="code-box" id="referral-code">[あなたの紹介コードを入れる]</span>
+                <button type="button" class="copy-btn" id="copy-code-btn">コピー</button>
+            </div>
+            <span class="copy-status" id="copy-status" role="status" aria-live="polite"></span>
+        </div>
+    </section>
+
+    <footer class="footer">
+        PeyPeak — 1pt = 1円相当に換算した過去最高値データを自動記録しています（ポイント変動・条件は各公式サイトでご確認ください）。
+    </footer>
 </div>
 
 <script>
-    // 画面がロードされた時に自動実行される非同期関数
-    async function loadProjectData() {
-        const tableBody = document.getElementById('project-table-body');
-        
-        try {
-            // 同一フォルダ内の data.json を非同期（ノンブロッキング）で取得
-            const response = await fetch('data.json');
-            if (!response.ok) {
-                throw new Error('データの読み込みに失敗しました。');
+    const state = {
+        allRecords: [],
+        siteFilter: 'ALL',
+        searchQuery: '',
+        sortBy: 'updated_desc',
+        viewMode: 'list',
+    };
+
+    const SITE_BADGE_CLASSES = {
+        'モッピー': 'site-moppy',
+        'ハピタス': 'site-hapitas',
+        'ちょびリッチ': 'site-chobirich',
+        'ポイントインカム': 'site-pointincome',
+        'ポイントタウン': 'site-pointtown',
+        'A8ネット': 'site-a8',
+        'ECナビ': 'site-ecnavi',
+        'ワラウ': 'site-warau',
+        'Powl': 'site-powl',
+        'ニフティポイントクラブ': 'site-nifty',
+        'アメフリ': 'site-amefri',
+    };
+
+    function createSiteBadge(siteName) {
+        const span = document.createElement('span');
+        const cls = SITE_BADGE_CLASSES[siteName] || 'site-default';
+        span.className = `site-badge ${cls}`;
+        span.textContent = siteName || '-';
+        return span;
+    }
+
+    function formatPoints(value) {
+        const num = Number(value);
+        return Number.isFinite(num) ? num.toLocaleString('ja-JP') : '0';
+    }
+
+    function computeProjectBestMap(records) {
+        const bestMap = new Map();
+        records.forEach((rec) => {
+            const name = rec.project_name || '';
+            const pts = Number(rec.highest_points) || 0;
+            const prev = bestMap.get(name);
+            if (!prev || pts > prev.points) {
+                bestMap.set(name, { points: pts, count: (prev ? prev.count : 0) + 1 });
+            } else {
+                prev.count += 1;
             }
-            
-            // テキストストリームをJavaScriptのオブジェクト配列にデコード
-            const projects = await response.json();
-            
-            // テーブルの中身を一度初期化（C言語のバッファクリアに相当）
-            tableBody.innerHTML = '';
-            
-            // 配列をループ処理してHTMLの行を組み立てる
-            projects.forEach(project => {
-                const row = document.createElement('tr');
-                
-                row.innerHTML = `
-                    <td>${project.site_name}</td>
-                    <td><strong>${project.project_name}</strong></td>
-                    <td class="points">${Number(project.highest_points).toLocaleString()} pt</td>
-                    <td class="timestamp">${project.updated_at}</td>
-                `;
-                
-                // 組み立てた行オブジェクトをテーブルの末尾に追加（ポインタの連結に近い処理）
-                tableBody.appendChild(row);
-            });
-            
-        } catch (error) {
-            console.error(error);
-            tableBody.innerHTML = `<tr><td colspan="4" style="color:red; text-align:center;">エラー: ${error.message}</td></tr>`;
+        });
+        return bestMap;
+    }
+
+    function updateSummaryKPIs(records) {
+        const totalEl = document.getElementById('kpi-total-records');
+        const uniqueEl = document.getElementById('kpi-unique-projects');
+        const siteCountEl = document.getElementById('kpi-site-count');
+        const siteNamesEl = document.getElementById('kpi-site-names');
+        const topPtsEl = document.getElementById('kpi-top-points');
+        const topDetailEl = document.getElementById('kpi-top-detail');
+        const lastDateEl = document.getElementById('kpi-last-date');
+        const lastTimeEl = document.getElementById('kpi-last-time');
+        const syncTextEl = document.getElementById('last-sync-text');
+
+        if (!records.length) {
+            totalEl.textContent = '0件';
+            uniqueEl.textContent = '案件数 0';
+            siteCountEl.textContent = '0サイト';
+            siteNamesEl.textContent = '-';
+            topPtsEl.textContent = '-';
+            topDetailEl.textContent = '-';
+            lastDateEl.textContent = '-';
+            lastTimeEl.textContent = '-';
+            syncTextEl.textContent = 'データなし';
+            return;
+        }
+
+        const uniqueProjects = new Set(records.map((r) => r.project_name));
+        const uniqueSites = Array.from(new Set(records.map((r) => r.site_name))).sort();
+
+        totalEl.textContent = `${records.length}件`;
+        uniqueEl.textContent = `ユニーク案件 ${uniqueProjects.size}件`;
+        siteCountEl.textContent = `${uniqueSites.length}サイト`;
+        siteNamesEl.textContent = uniqueSites.join('・');
+
+        const topRecord = records.reduce((best, cur) =>
+            (Number(cur.highest_points) || 0) > (Number(best.highest_points) || 0) ? cur : best
+        );
+        topPtsEl.textContent = `${formatPoints(topRecord.highest_points)} pt`;
+        topDetailEl.textContent = `${topRecord.site_name} / ${topRecord.project_name}`;
+
+        const latestTimestamp = records
+            .map((r) => r.updated_at || '')
+            .filter(Boolean)
+            .sort()
+            .pop() || '';
+
+        if (latestTimestamp) {
+            const parts = latestTimestamp.split(' ');
+            lastDateEl.textContent = parts[0] || latestTimestamp;
+            lastTimeEl.textContent = parts[1] ? `${parts[1]} 更新` : '';
+            syncTextEl.textContent = `最終更新: ${parts[0]}`;
+        } else {
+            lastDateEl.textContent = '-';
+            lastTimeEl.textContent = '-';
+            syncTextEl.textContent = '更新日時なし';
         }
     }
 
-    // 関数の実行発火
+    function renderSiteFilterChips(records) {
+        const container = document.getElementById('site-filter-chips');
+        container.innerHTML = '';
+
+        const counts = new Map();
+        records.forEach((r) => {
+            const site = r.site_name || '不明';
+            counts.set(site, (counts.get(site) || 0) + 1);
+        });
+
+        const sites = Array.from(counts.keys()).sort((a, b) => counts.get(b) - counts.get(a) || a.localeCompare(b, 'ja'));
+
+        const allOptions = [{ label: 'すべて', value: 'ALL', count: records.length }];
+        sites.forEach((site) => {
+            allOptions.push({ label: site, value: site, count: counts.get(site) });
+        });
+
+        allOptions.forEach((opt) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `filter-chip${state.siteFilter === opt.value ? ' active' : ''}`;
+            btn.dataset.site = opt.value;
+
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = opt.label;
+
+            const countSpan = document.createElement('span');
+            countSpan.className = 'chip-count';
+            countSpan.textContent = String(opt.count);
+
+            btn.appendChild(labelSpan);
+            btn.appendChild(countSpan);
+            btn.addEventListener('click', () => {
+                state.siteFilter = opt.value;
+                renderSiteFilterChips(state.allRecords);
+                renderCurrentView();
+            });
+
+            container.appendChild(btn);
+        });
+    }
+
+    function getFilteredRecords() {
+        const query = state.searchQuery.trim().toLowerCase();
+        return state.allRecords.filter((rec) => {
+            if (state.siteFilter !== 'ALL' && rec.site_name !== state.siteFilter) {
+                return false;
+            }
+            if (query) {
+                const target = `${rec.site_name || ''} ${rec.project_name || ''}`.toLowerCase();
+                return target.includes(query);
+            }
+            return true;
+        });
+    }
+
+    function sortRecords(records) {
+        const sorted = [...records];
+        sorted.sort((a, b) => {
+            const ptsA = Number(a.highest_points) || 0;
+            const ptsB = Number(b.highest_points) || 0;
+            const updA = a.updated_at || '';
+            const updB = b.updated_at || '';
+            const siteA = a.site_name || '';
+            const siteB = b.site_name || '';
+            const projA = a.project_name || '';
+            const projB = b.project_name || '';
+
+            switch (state.sortBy) {
+                case 'points_desc':
+                    return ptsB - ptsA || updB.localeCompare(updA);
+                case 'points_asc':
+                    return ptsA - ptsB || updB.localeCompare(updA);
+                case 'project_asc':
+                    return projA.localeCompare(projB, 'ja') || ptsB - ptsA;
+                case 'site_asc':
+                    return siteA.localeCompare(siteB, 'ja') || ptsB - ptsA;
+                case 'updated_desc':
+                default:
+                    return updB.localeCompare(updA) || ptsB - ptsA;
+            }
+        });
+        return sorted;
+    }
+
+    function updateTableHeaderSortIndicators() {
+        const headers = document.querySelectorAll('thead th.sortable');
+        headers.forEach((th) => {
+            const key = th.dataset.sort;
+            const indicator = th.querySelector('.sort-indicator');
+            th.classList.remove('sorted');
+
+            if (key === 'points' && state.sortBy === 'points_desc') {
+                th.classList.add('sorted');
+                indicator.textContent = '▼';
+            } else if (key === 'points' && state.sortBy === 'points_asc') {
+                th.classList.add('sorted');
+                indicator.textContent = '▲';
+            } else if (key === 'updated' && state.sortBy === 'updated_desc') {
+                th.classList.add('sorted');
+                indicator.textContent = '▼';
+            } else if (key === 'project' && state.sortBy === 'project_asc') {
+                th.classList.add('sorted');
+                indicator.textContent = '▲';
+            } else if (key === 'site' && state.sortBy === 'site_asc') {
+                th.classList.add('sorted');
+                indicator.textContent = '▲';
+            } else {
+                indicator.textContent = '⇅';
+            }
+        });
+    }
+
+    function renderListView(filteredRecords) {
+        const tableBody = document.getElementById('project-table-body');
+        const resultCount = document.getElementById('result-count');
+        tableBody.innerHTML = '';
+
+        const sorted = sortRecords(filteredRecords);
+        resultCount.textContent = `${sorted.length} / ${state.allRecords.length} 件表示`;
+        updateTableHeaderSortIndicators();
+
+        if (!sorted.length) {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 4;
+            cell.className = 'empty-state full-row';
+            const title = document.createElement('strong');
+            title.textContent = '一致する案件が見つかりません';
+            const desc = document.createElement('span');
+            desc.textContent = '検索キーワードやサイト絞り込みを変更してみてください。';
+            cell.appendChild(title);
+            cell.appendChild(desc);
+            row.appendChild(cell);
+            tableBody.appendChild(row);
+            return;
+        }
+
+        const bestMap = computeProjectBestMap(state.allRecords);
+
+        sorted.forEach((project) => {
+            const row = document.createElement('tr');
+
+            const siteCell = document.createElement('td');
+            siteCell.dataset.label = 'ポイントサイト';
+            siteCell.appendChild(createSiteBadge(project.site_name));
+
+            const projectCell = document.createElement('td');
+            projectCell.dataset.label = '案件名';
+            const projectInner = document.createElement('div');
+            projectInner.className = 'project-cell-inner';
+
+            const projectStrong = document.createElement('span');
+            projectStrong.className = 'project-name';
+            projectStrong.textContent = project.project_name || '';
+            projectInner.appendChild(projectStrong);
+
+            const bestInfo = bestMap.get(project.project_name || '');
+            const currentPts = Number(project.highest_points) || 0;
+            if (bestInfo && bestInfo.count > 1 && currentPts === bestInfo.points) {
+                const peak = document.createElement('span');
+                peak.className = 'peak-pill';
+                peak.textContent = '👑 最高';
+                projectInner.appendChild(peak);
+            }
+            projectCell.appendChild(projectInner);
+
+            const pointsCell = document.createElement('td');
+            pointsCell.dataset.label = '過去最高ポイント';
+            pointsCell.className = 'num';
+            const pointsValue = document.createElement('span');
+            pointsValue.className = 'points-value';
+            pointsValue.textContent = formatPoints(currentPts);
+            const pointsUnit = document.createElement('span');
+            pointsUnit.className = 'points-unit';
+            pointsUnit.textContent = 'pt';
+            pointsValue.appendChild(pointsUnit);
+            pointsCell.appendChild(pointsValue);
+
+            const timestampCell = document.createElement('td');
+            timestampCell.dataset.label = '最終更新日時';
+            timestampCell.className = 'timestamp';
+            timestampCell.textContent = project.updated_at || '-';
+
+            row.appendChild(siteCell);
+            row.appendChild(projectCell);
+            row.appendChild(pointsCell);
+            row.appendChild(timestampCell);
+            tableBody.appendChild(row);
+        });
+    }
+
+    function renderCompareView(filteredRecords) {
+        const grid = document.getElementById('compare-grid');
+        const resultCount = document.getElementById('result-count');
+        grid.innerHTML = '';
+
+        const groups = new Map();
+        filteredRecords.forEach((rec) => {
+            const name = rec.project_name || '不明';
+            if (!groups.has(name)) {
+                groups.set(name, []);
+            }
+            groups.get(name).push(rec);
+        });
+
+        const groupList = Array.from(groups.entries()).map(([projectName, items]) => {
+            const sortedItems = [...items].sort((a, b) => (Number(b.highest_points) || 0) - (Number(a.highest_points) || 0));
+            const maxPts = Number(sortedItems[0].highest_points) || 0;
+            const minPts = Number(sortedItems[sortedItems.length - 1].highest_points) || 0;
+            const latestUpd = items.map((i) => i.updated_at || '').sort().pop() || '';
+            return { projectName, items: sortedItems, maxPts, minPts, latestUpd };
+        });
+
+        groupList.sort((a, b) => {
+            switch (state.sortBy) {
+                case 'points_desc':
+                    return b.maxPts - a.maxPts || a.projectName.localeCompare(b.projectName, 'ja');
+                case 'points_asc':
+                    return a.maxPts - b.maxPts || a.projectName.localeCompare(b.projectName, 'ja');
+                case 'project_asc':
+                    return a.projectName.localeCompare(b.projectName, 'ja');
+                case 'site_asc':
+                    return (a.items[0].site_name || '').localeCompare(b.items[0].site_name || '', 'ja') || b.maxPts - a.maxPts;
+                case 'updated_desc':
+                default:
+                    return b.items.length - a.items.length || b.latestUpd.localeCompare(a.latestUpd) || b.maxPts - a.maxPts;
+            }
+        });
+
+        resultCount.textContent = `${groupList.length} 案件を比較表示`;
+
+        if (!groupList.length) {
+            const empty = document.createElement('div');
+            empty.className = 'empty-state';
+            empty.style.gridColumn = '1 / -1';
+            const title = document.createElement('strong');
+            title.textContent = '比較できる案件がありません';
+            const desc = document.createElement('span');
+            desc.textContent = '検索キーワードやサイト絞り込みをリセットしてください。';
+            empty.appendChild(title);
+            empty.appendChild(desc);
+            grid.appendChild(empty);
+            return;
+        }
+
+        groupList.forEach((group) => {
+            const card = document.createElement('article');
+            card.className = 'compare-card';
+
+            const head = document.createElement('div');
+            head.className = 'compare-card-head';
+            const title = document.createElement('h3');
+            title.className = 'compare-card-title';
+            title.textContent = group.projectName;
+            const best = document.createElement('div');
+            best.className = 'compare-card-best';
+            best.textContent = `${formatPoints(group.maxPts)} pt`;
+            head.appendChild(title);
+            head.appendChild(best);
+            card.appendChild(head);
+
+            const barList = document.createElement('div');
+            barList.className = 'bar-list';
+            group.items.forEach((item) => {
+                const pts = Number(item.highest_points) || 0;
+                const pct = group.maxPts > 0 ? Math.max(8, Math.round((pts / group.maxPts) * 100)) : 0;
+                const isTop = pts === group.maxPts;
+
+                const row = document.createElement('div');
+                row.className = 'bar-row';
+
+                const meta = document.createElement('div');
+                meta.className = 'bar-meta';
+                meta.appendChild(createSiteBadge(item.site_name));
+
+                const ptsEl = document.createElement('span');
+                ptsEl.className = 'bar-pts';
+                ptsEl.textContent = `${isTop && group.items.length > 1 ? '👑 ' : ''}${formatPoints(pts)} pt`;
+                meta.appendChild(ptsEl);
+
+                const track = document.createElement('div');
+                track.className = 'bar-track';
+                const fill = document.createElement('div');
+                fill.className = `bar-fill${isTop ? ' top' : ''}`;
+                fill.style.width = `${pct}%`;
+                track.appendChild(fill);
+
+                row.appendChild(meta);
+                row.appendChild(track);
+                barList.appendChild(row);
+            });
+            card.appendChild(barList);
+
+            const foot = document.createElement('div');
+            foot.className = 'compare-card-foot';
+            const dateText = document.createElement('span');
+            dateText.textContent = `最新更新: ${group.latestUpd ? group.latestUpd.split(' ')[0] : '-'}`;
+            foot.appendChild(dateText);
+
+            if (group.items.length > 1 && group.maxPts > group.minPts) {
+                const diffBadge = document.createElement('span');
+                diffBadge.className = 'diff-badge';
+                diffBadge.textContent = `最大差 +${formatPoints(group.maxPts - group.minPts)} pt`;
+                foot.appendChild(diffBadge);
+            } else if (group.items.length > 1) {
+                const tieText = document.createElement('span');
+                tieText.textContent = `${group.items.length}サイト同額`;
+                foot.appendChild(tieText);
+            } else {
+                const singleText = document.createElement('span');
+                singleText.textContent = '1サイト登録';
+                foot.appendChild(singleText);
+            }
+
+            card.appendChild(foot);
+            grid.appendChild(card);
+        });
+    }
+
+    function renderCurrentView() {
+        const listView = document.getElementById('list-view');
+        const compareView = document.getElementById('compare-view');
+        const filtered = getFilteredRecords();
+
+        if (state.viewMode === 'compare') {
+            listView.classList.add('hidden');
+            compareView.classList.remove('hidden');
+            renderCompareView(filtered);
+        } else {
+            compareView.classList.add('hidden');
+            listView.classList.remove('hidden');
+            renderListView(filtered);
+        }
+    }
+
+    function setupControls() {
+        const searchInput = document.getElementById('search-input');
+        const clearBtn = document.getElementById('clear-search-btn');
+        const sortSelect = document.getElementById('sort-select');
+        const tabButtons = document.querySelectorAll('.tab-btn');
+        const sortableHeaders = document.querySelectorAll('thead th.sortable');
+
+        searchInput.addEventListener('input', () => {
+            state.searchQuery = searchInput.value;
+            clearBtn.classList.toggle('visible', state.searchQuery.length > 0);
+            renderCurrentView();
+        });
+
+        clearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            state.searchQuery = '';
+            clearBtn.classList.remove('visible');
+            searchInput.focus();
+            renderCurrentView();
+        });
+
+        sortSelect.addEventListener('change', () => {
+            state.sortBy = sortSelect.value;
+            renderCurrentView();
+        });
+
+        tabButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+                const view = btn.dataset.view;
+                state.viewMode = view;
+                tabButtons.forEach((b) => {
+                    const active = b.dataset.view === view;
+                    b.classList.toggle('active', active);
+                    b.setAttribute('aria-selected', String(active));
+                });
+                renderCurrentView();
+            });
+        });
+
+        sortableHeaders.forEach((th) => {
+            th.addEventListener('click', () => {
+                const key = th.dataset.sort;
+                if (key === 'points') {
+                    state.sortBy = state.sortBy === 'points_desc' ? 'points_asc' : 'points_desc';
+                } else if (key === 'updated') {
+                    state.sortBy = 'updated_desc';
+                } else if (key === 'project') {
+                    state.sortBy = 'project_asc';
+                } else if (key === 'site') {
+                    state.sortBy = 'site_asc';
+                }
+                sortSelect.value = state.sortBy;
+                renderCurrentView();
+            });
+        });
+    }
+
+    function setupReferralCopy() {
+        const codeEl = document.getElementById('referral-code');
+        const copyBtn = document.getElementById('copy-code-btn');
+        const statusEl = document.getElementById('copy-status');
+        const rawCode = (codeEl.textContent || '').trim();
+        const isPlaceholder = rawCode.startsWith('[') && rawCode.endsWith(']');
+
+        if (isPlaceholder) {
+            copyBtn.disabled = true;
+            statusEl.textContent = 'index.html の紹介コード欄を書き換えるとコピーボタンが有効になります。';
+            return;
+        }
+
+        async function copyText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                await navigator.clipboard.writeText(text);
+                return;
+            }
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+        }
+
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async () => {
+            try {
+                await copyText(rawCode);
+                copyBtn.textContent = 'コピー完了';
+                copyBtn.classList.add('copied');
+                statusEl.textContent = `紹介コード「${rawCode}」をコピーしました。`;
+                statusEl.className = 'copy-status success';
+                if (resetTimer) {
+                    clearTimeout(resetTimer);
+                }
+                resetTimer = setTimeout(() => {
+                    copyBtn.textContent = 'コピー';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            } catch (err) {
+                console.error(err);
+                statusEl.textContent = 'コピーに失敗しました。手動で選択してコピーしてください。';
+                statusEl.className = 'copy-status';
+            }
+        });
+    }
+
+    async function loadProjectData() {
+        const tableBody = document.getElementById('project-table-body');
+        try {
+            const response = await fetch('data.json', { cache: 'no-store' });
+            if (!response.ok) {
+                throw new Error(`データの読み込みに失敗しました (HTTP ${response.status})。`);
+            }
+            const projects = await response.json();
+            state.allRecords = Array.isArray(projects) ? projects : [];
+            updateSummaryKPIs(state.allRecords);
+            renderSiteFilterChips(state.allRecords);
+            renderCurrentView();
+        } catch (error) {
+            console.error(error);
+            document.getElementById('last-sync-text').textContent = '読込エラー';
+            document.getElementById('result-count').textContent = '0件';
+            tableBody.innerHTML = '';
+            const errorRow = document.createElement('tr');
+            const errorCell = document.createElement('td');
+            errorCell.colSpan = 4;
+            errorCell.className = 'error-state full-row';
+            errorCell.textContent = `エラー: ${error.message}`;
+            errorRow.appendChild(errorCell);
+            tableBody.appendChild(errorRow);
+        }
+    }
+
+    setupControls();
+    setupReferralCopy();
     loadProjectData();
 </script>
 
